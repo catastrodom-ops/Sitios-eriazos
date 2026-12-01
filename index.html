@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sitios Eriazos · Rancagua</title>
+
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css" />
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+
+  <style>
+    :root {
+      --primary: #d6001c;
+      --surface: #f9f9ff;
+      --border: #d5daeb;
+      --text: #1a1b21;
+      --text-2: #4a4b54;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    header {
+      background: #fff;
+      padding: 14px 24px;
+      border-bottom: 3px solid var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    header h1 span { color: var(--primary); }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .toolbar input,
+    .toolbar select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .toolbar input { min-width: 240px; }
+    .toolbar button {
+      padding: 8px 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toolbar button:hover { opacity: .85; }
+
+    #map { height: calc(100vh - 72px); width: 100%; }
+
+    .badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 500;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,.1);
+    }
+
+    .leaflet-popup-content-wrapper { border-radius: 8px; max-width: 460px; }
+    .pop-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--border);
+    }
+    .pop-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 3px 0;
+      font-size: 12.5px;
+      border-bottom: 1px solid #f0f0f5;
+    }
+    .pop-row b { color: var(--text-2); font-weight: 600; }
+
+    .legend {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      z-index: 500;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.1);
+      max-width: 260px;
+    }
+    .legend-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-size: 11px;
+      margin-bottom: 6px;
+      color: var(--primary);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 3px 0;
+      font-size: 11.5px;
+    }
+    .legend-swatch {
+      width: 16px; height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,.2);
+      flex-shrink: 0;
+    }
+
+    .marker-cluster-small { background-color: rgba(214, 0, 28, 0.25); }
+    .marker-cluster-small div { background-color: rgba(214, 0, 28, 0.85); color: #fff; font-weight: 700; }
+    .marker-cluster-medium { background-color: rgba(214, 0, 28, 0.35); }
+    .marker-cluster-medium div { background-color: rgba(214, 0, 28, 0.9); color: #fff; font-weight: 700; }
+    .marker-cluster-large { background-color: rgba(214, 0, 28, 0.45); }
+    .marker-cluster-large div { background-color: var(--primary); color: #fff; font-weight: 700; }
+
+    .loading {
+      position: fixed;
+      inset: 0;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      font-size: 14px;
+      color: var(--text-2);
+      text-align: center;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🏚️ Sitios <span>Eriazos</span> · Rancagua</h1>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Buscar por ROL o dirección…" />
+      <select id="filtroTipo">
+        <option value="">Todos los tipos</option>
+      </select>
+      <select id="filtroDestino">
+        <option value="">Todos los destinos</option>
+      </select>
+      <button id="btnReset">Centrar</button>
+    </div>
+  </header>
+
+  <div id="map">
+    <div class="badge" id="badge">Cargando…</div>
+    <div class="legend" id="legend">
+      <div class="legend-title">Leyenda</div>
+      <div class="legend-title">Destino</div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">Cargando sitios eriazos…</div>
+
+  <script>
+  // ============================================================
+  //  CONFIG
+  // ============================================================
+  const DATA_URL = 'data/Eriazos.json';   // ✅ ruta web con /
+
+  const COLORES_DESTINO = {
+    'SITIO ERIAZO': '#d6001c',
+    'ESTACIONAMIENTO': '#6b7280',
+    'COMERCIO': '#2e7d32',
+    'INDUSTRIA': '#6a1b9a',
+    'DEPORTE Y RECREACION': '#00838f',
+    'EDUCACION Y CULTURA': '#ff8f00',
+    'OTROS NO CONSIDERADOS': '#a16207',
+    'DEFAULT': '#4a4b54'
+  };
+
+  // ============================================================
+  //  MAPA
+  // ============================================================
+  const map = L.map('map', { zoomControl: true, preferCanvas: true })
+    .setView([-34.17, -70.74], 12);
+
+  const baseCalles = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    { maxZoom: 19, attribution: '© Esri' }
+  ).addTo(map);
+
+  const baseSatelite = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { maxZoom: 19, attribution: '© Esri, Maxar, Earthstar Geographics' }
+  );
+
+  L.control.layers(
+    { 'Calles': baseCalles, 'Satélite': baseSatelite },
+    null,
+    { position: 'topright', collapsed: false }
+  ).addTo(map);
+
+  // ============================================================
+  //  CLUSTER (única capa de puntos)
+  // ============================================================
+  const clusterGroup = L.markerClusterGroup({
+    maxClusterRadius: 80,
+    spiderfyOnMaxZoom: true,
+    showCoverageOnHover: false,
+    zoomToBoundsOnClick: true,
+    disableClusteringAtZoom: 16,
+    iconCreateFunction: function(cluster) {
+      const count = cluster.getChildCount();
+      let size = 'small';
+      if (count >= 10 && count < 50) size = 'medium';
+      else if (count >= 50) size = 'large';
+      return L.divIcon({
+        html: `<div><span>${count}</span></div>`,
+        className: `marker-cluster marker-cluster-${size}`,
+        iconSize: L.point(40, 40)
+      });
+    }
+  }).addTo(map);
+
+  // ============================================================
+  //  ESTADO
+  // ============================================================
+  let todosLosDatos = [];
+  let datosFiltrados = [];
+
+  // ============================================================
+  //  CARGA + FILTRO PERMANENTE
+  // ============================================================
+  fetch(DATA_URL)
+    .then(r => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
+    .then(data => {
+      const originales = (data.features || []).length;
+
+      todosLosDatos = (data.features || [])
+        .filter(f => f.geometry && f.geometry.type === 'Point')
+        .filter(f => {
+          const rev = (f.properties.REVISIÓN_ || '').toUpperCase();
+          if (rev.includes('PLAN DE FISCALIZACI')) return false;
+          if (rev.includes('MULTICANCHA')) return false;
+          if (rev.includes('EQUIPAMIENTO')) return false;
+          if (rev.includes('JARDÍN') || rev.includes('JARDIN')) return false;
+          if (rev.includes('CULTO')) return false;
+          if (rev.includes('HABITACIONAL')) return false;
+          if (rev.includes('ÁREA VERDE') || rev.includes('AREA VERDE')) return false;
+          return true;
+        });
+
+      console.log(`📦 Originales: ${originales}`);
+      console.log(`✅ Visibles: ${todosLosDatos.length}`);
+      console.log(`🚫 Excluidos: ${originales - todosLosDatos.length}`);
+
+      inicializarFiltros();
+      dibujar(todosLosDatos, true);
+      document.getElementById('loading').style.display = 'none';
+    })
+    .catch(err => {
+      console.error('Error:', err);
+      document.getElementById('loading').innerHTML = `
+        <div>
+          <div style="color:#d6001c;font-weight:700;margin-bottom:8px">❌ Error al cargar</div>
+          <div style="font-size:12px">${err.message}</div>
+          <div style="font-size:12px;margin-top:8px">
+            Verifica que <code>${DATA_URL}</code> exista y sea JSON válido.
+          </div>
+        </div>`;
+    });
+
+  // ============================================================
+  //  FILTROS DINÁMICOS
+  // ============================================================
+  function inicializarFiltros() {
+    const tipos = [...new Set(todosLosDatos.map(f => f.properties.Tipo).filter(Boolean))].sort();
+    const destinos = [...new Set(todosLosDatos.map(f => f.properties.Destino_1).filter(Boolean))].sort();
+
+    const selTipo = document.getElementById('filtroTipo');
+    tipos.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t; o.textContent = t;
+      selTipo.appendChild(o);
+    });
+
+    const selDestino = document.getElementById('filtroDestino');
+    destinos.forEach(d => {
+      const o = document.createElement('option');
+      o.value = d; o.textContent = d;
+      selDestino.appendChild(o);
+    });
+
+    const legend = document.getElementById('legend');
+    const usados = [...new Set(todosLosDatos.map(f => f.properties.Destino_1).filter(Boolean))];
+    usados.forEach(d => {
+      const color = COLORES_DESTINO[d] || COLORES_DESTINO.DEFAULT;
+      const div = document.createElement('div');
+      div.className = 'legend-item';
+      div.innerHTML = `<span class="legend-swatch" style="background:${color}"></span>${d}`;
+      legend.appendChild(div);
+    });
+  }
+
+  // ============================================================
+  //  DIBUJAR (solo clusterGroup)
+  // ============================================================
+  function dibujar(features, ajustarVista = false) {
+    clusterGroup.clearLayers();
+    datosFiltrados = features;
+
+    features.forEach(f => {
+      const p = f.properties || {};
+      const destino = (p.Destino_1 || '').trim() || (p.DESTINO || '').trim() || 'SIN CLASIFICAR';
+      const color = COLORES_DESTINO[destino] || COLORES_DESTINO.DEFAULT;
+      const [lng, lat] = f.geometry.coordinates;
+      if (typeof lat !== 'number' || typeof lng !== 'number') return;
+
+      const marker = L.circleMarker([lat, lng], {
+        radius: 6,
+        color: '#fff',
+        weight: 2,
+        fillColor: color,
+        fillOpacity: 0.9
+      });
+
+      marker.bindPopup(popupHtml(p, color));
+      marker.bindTooltip(p.ROL || 'Sin ROL', { direction: 'top' });
+      marker._props = p;
+
+      clusterGroup.addLayer(marker);
+    });
+
+    document.getElementById('badge').textContent =
+      features.length === todosLosDatos.length
+        ? `${features.length} sitios`
+        : `${features.length} de ${todosLosDatos.length} sitios`;
+
+    if (ajustarVista && features.length > 0) {
+      const bounds = clusterGroup.getBounds();
+      if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
+    }
+  }
+
+  // ============================================================
+  //  POPUP
+  // ============================================================
+  function popupHtml(p, color) {
+    const esc = s => s == null ? '' :
+      String(s).replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+
+    const filas = [
+      ['🔢 ROL', p.ROL],
+      ['📌 ROL matriz', p.Rol_matriz],
+      ['📍 Dirección', p.Dirección || p.Direccion],
+      ['📐 Superficie', p.SUP ? `${p.SUP} m²` : ''],
+      ['🏙️ U/E', p.U_E],
+      ['🏷️ Tipo', p.Tipo],
+      ['🎯 Destino', p.Destino_1],
+      ['📝 Revisión', p.REVISIÓN_],
+      ['💵 Avalúo', p.Avalúo ? `$${Number(p.Avalúo).toLocaleString('es-CL')}` : ''],
+      ['💸 Sobretasa', p.Sobretasa ? `$${Number(p.Sobretasa).toLocaleString('es-CL')}` : ''],
+      ['📄 Resolución', p.RESOL_EXEN]
+    ].filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== ' ');
+
+    const filasHtml = filas.map(([k, v]) =>
+      `<div class="pop-row"><b>${k}</b><span>${esc(v)}</span></div>`
+    ).join('');
+
+    return `
+      <div class="pop-title" style="color:${color}">
+        🏚️ ${esc(p.ROL || 'Sin ROL')}
+      </div>
+      ${filasHtml}
+    `;
+  }
+
+  // ============================================================
+  //  BUSCADOR Y FILTROS
+  // ============================================================
+  const input = document.getElementById('search');
+  const selTipo = document.getElementById('filtroTipo');
+  const selDestino = document.getElementById('filtroDestino');
+
+  function aplicarFiltros() {
+    const q = input.value.trim().toLowerCase();
+    const tipo = selTipo.value;
+    const destino = selDestino.value;
+
+    const filtrados = todosLosDatos.filter(f => {
+      const p = f.properties || {};
+      if (tipo && p.Tipo !== tipo) return false;
+      if (destino && p.Destino_1 !== destino) return false;
+      if (q) {
+        const texto = [
+          p.ROL, p.Rol_matriz, p.Dirección, p.Direccion, p.ROL_1, p.ROL2
+        ].filter(Boolean).join(' ').toLowerCase();
+        if (!texto.includes(q)) return false;
+      }
+      return true;
+    });
+
+    dibujar(filtrados, false);
+
+    if (filtrados.length === 1) {
+      const f = filtrados[0];
+      const [lng, lat] = f.geometry.coordinates;
+      map.setView([lat, lng], 17);
+      setTimeout(() => {
+        clusterGroup.eachLayer(l => {
+          if (l._props === f.properties) l.openPopup();
+        });
+      }, 300);
+    }
+  }
+
+  input.addEventListener('input', aplicarFiltros);
+  selTipo.addEventListener('change', aplicarFiltros);
+  selDestino.addEventListener('change', aplicarFiltros);
+
+  // ============================================================
+  //  RESET
+  // ============================================================
+  document.getElementById('btnReset').addEventListener('click', () => {
+    input.value = '';
+    selTipo.value = '';
+    selDestino.value = '';
+    dibujar(todosLosDatos, true);
+  });
+  </script>
+</body>
+</html>
