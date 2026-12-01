@@ -39,7 +39,7 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
     }
     header h1 {
       margin: 0;
@@ -55,15 +55,14 @@
       align-items: center;
       flex-wrap: wrap;
     }
-    .toolbar input,
     .toolbar select {
       padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 6px;
       font-size: 14px;
       background: #fff;
+      min-width: 220px;
     }
-    .toolbar input { min-width: 240px; }
     .toolbar button {
       padding: 8px 14px;
       background: var(--primary);
@@ -77,21 +76,63 @@
 
     #map { height: calc(100vh - 72px); width: 100%; }
 
-    .badge {
+    /* Leyenda arriba izquierda */
+    .legend {
       position: absolute;
       top: 12px;
-      right: 12px;
+      left: 12px;
+      z-index: 500;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+      max-width: 240px;
+    }
+    .legend-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-size: 11px;
+      margin-bottom: 8px;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0;
+      font-size: 11.5px;
+    }
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.2);
+      flex-shrink: 0;
+    }
+
+    /* Contador abajo izquierda */
+    .badge {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
       z-index: 500;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: 0 2px 8px rgba(0,0,0,.1);
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+      color: var(--primary);
     }
 
-    .leaflet-popup-content-wrapper { border-radius: 8px; max-width: 460px; }
+    .leaflet-popup-content-wrapper { border-radius: 8px; max-width: 480px; }
     .pop-title {
       font-size: 15px;
       font-weight: 700;
@@ -109,41 +150,6 @@
       border-bottom: 1px solid #f0f0f5;
     }
     .pop-row b { color: var(--text-2); font-weight: 600; }
-
-    .legend {
-      position: absolute;
-      bottom: 20px;
-      left: 20px;
-      z-index: 500;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,.1);
-      max-width: 260px;
-    }
-    .legend-title {
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .05em;
-      font-size: 11px;
-      margin-bottom: 6px;
-      color: var(--primary);
-    }
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 3px 0;
-      font-size: 11.5px;
-    }
-    .legend-swatch {
-      width: 16px; height: 12px;
-      border-radius: 3px;
-      border: 1px solid rgba(0,0,0,.2);
-      flex-shrink: 0;
-    }
 
     .marker-cluster-small { background-color: rgba(214, 0, 28, 0.25); }
     .marker-cluster-small div { background-color: rgba(214, 0, 28, 0.85); color: #fff; font-weight: 700; }
@@ -171,11 +177,8 @@
 
   <header>
     <h1>🏚️ Sitios <span>Eriazos</span> · Rancagua</h1>
+
     <div class="toolbar">
-      <input id="search" type="search" placeholder="Buscar por ROL o dirección…" />
-      <select id="filtroTipo">
-        <option value="">Todos los tipos</option>
-      </select>
       <select id="filtroDestino">
         <option value="">Todos los destinos</option>
       </select>
@@ -184,11 +187,10 @@
   </header>
 
   <div id="map">
-    <div class="badge" id="badge">Cargando…</div>
     <div class="legend" id="legend">
-      <div class="legend-title">Leyenda</div>
       <div class="legend-title">Destino</div>
     </div>
+    <div class="badge" id="badge">Cargando…</div>
   </div>
 
   <div class="loading" id="loading">Cargando sitios eriazos…</div>
@@ -197,7 +199,7 @@
   // ============================================================
   //  CONFIG
   // ============================================================
-  const DATA_URL = 'data/Eriazos.json';   // ✅ ruta web con /
+  const DATA_URL = 'data/Eriazosv2.json';
 
   const COLORES_DESTINO = {
     'SITIO ERIAZO': '#d6001c',
@@ -213,8 +215,12 @@
   // ============================================================
   //  MAPA
   // ============================================================
-  const map = L.map('map', { zoomControl: true, preferCanvas: true })
-    .setView([-34.17, -70.74], 12);
+  const map = L.map('map', {
+    zoomControl: false,
+    preferCanvas: true
+  }).setView([-34.17, -70.74], 12);
+
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
 
   const baseCalles = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
@@ -229,18 +235,18 @@
   L.control.layers(
     { 'Calles': baseCalles, 'Satélite': baseSatelite },
     null,
-    { position: 'topright', collapsed: false }
+    { position: 'topright', collapsed: true }
   ).addTo(map);
 
   // ============================================================
-  //  CLUSTER (única capa de puntos)
+  //  CLUSTER
   // ============================================================
   const clusterGroup = L.markerClusterGroup({
     maxClusterRadius: 80,
     spiderfyOnMaxZoom: true,
     showCoverageOnHover: false,
     zoomToBoundsOnClick: true,
-    disableClusteringAtZoom: 16,
+    disableClusteringAtZoom: 19,
     iconCreateFunction: function(cluster) {
       const count = cluster.getChildCount();
       let size = 'small';
@@ -261,7 +267,7 @@
   let datosFiltrados = [];
 
   // ============================================================
-  //  CARGA + FILTRO PERMANENTE
+  //  CARGA
   // ============================================================
   fetch(DATA_URL)
     .then(r => {
@@ -272,24 +278,21 @@
       const originales = (data.features || []).length;
 
       todosLosDatos = (data.features || [])
-        .filter(f => f.geometry && f.geometry.type === 'Point')
-        .filter(f => {
-          const rev = (f.properties.REVISIÓN_ || '').toUpperCase();
-          if (rev.includes('PLAN DE FISCALIZACI')) return false;
-          if (rev.includes('MULTICANCHA')) return false;
-          if (rev.includes('EQUIPAMIENTO')) return false;
-          if (rev.includes('JARDÍN') || rev.includes('JARDIN')) return false;
-          if (rev.includes('CULTO')) return false;
-          if (rev.includes('HABITACIONAL')) return false;
-          if (rev.includes('ÁREA VERDE') || rev.includes('AREA VERDE')) return false;
-          return true;
-        });
+        .map(f => {
+          const a = f.attributes || {};
+          const x = f.geometry ? f.geometry.x : null;
+          const y = f.geometry ? f.geometry.y : null;
+          if (typeof x !== 'number' || typeof y !== 'number') return null;
+          return { lat: y, lng: x, props: a };
+        })
+        .filter(Boolean);
 
       console.log(`📦 Originales: ${originales}`);
-      console.log(`✅ Visibles: ${todosLosDatos.length}`);
-      console.log(`🚫 Excluidos: ${originales - todosLosDatos.length}`);
+      console.log(`✅ Cargados: ${todosLosDatos.length}`);
+      console.log(`🚫 Sin coordenadas: ${originales - todosLosDatos.length}`);
 
-      inicializarFiltros();
+      inicializarFiltroDestino();
+      inicializarLeyenda();
       dibujar(todosLosDatos, true);
       document.getElementById('loading').style.display = 'none';
     })
@@ -306,53 +309,83 @@
     });
 
   // ============================================================
-  //  FILTROS DINÁMICOS
+  //  FILTRO POR DESTINO (SELECT)
   // ============================================================
-  function inicializarFiltros() {
-    const tipos = [...new Set(todosLosDatos.map(f => f.properties.Tipo).filter(Boolean))].sort();
-    const destinos = [...new Set(todosLosDatos.map(f => f.properties.Destino_1).filter(Boolean))].sort();
+  function inicializarFiltroDestino() {
+    const destinos = [...new Set(
+      todosLosDatos
+        .map(d => (d.props['Hoja1__Destino'] || '').trim())
+        .filter(Boolean)
+    )].sort();
 
-    const selTipo = document.getElementById('filtroTipo');
-    tipos.forEach(t => {
+    const sel = document.getElementById('filtroDestino');
+    sel.innerHTML = '<option value="">Todos los destinos</option>';
+    destinos.forEach(dest => {
       const o = document.createElement('option');
-      o.value = t; o.textContent = t;
-      selTipo.appendChild(o);
+      o.value = dest;
+      o.textContent = dest;
+      sel.appendChild(o);
     });
 
-    const selDestino = document.getElementById('filtroDestino');
-    destinos.forEach(d => {
-      const o = document.createElement('option');
-      o.value = d; o.textContent = d;
-      selDestino.appendChild(o);
-    });
-
-    const legend = document.getElementById('legend');
-    const usados = [...new Set(todosLosDatos.map(f => f.properties.Destino_1).filter(Boolean))];
-    usados.forEach(d => {
-      const color = COLORES_DESTINO[d] || COLORES_DESTINO.DEFAULT;
-      const div = document.createElement('div');
-      div.className = 'legend-item';
-      div.innerHTML = `<span class="legend-swatch" style="background:${color}"></span>${d}`;
-      legend.appendChild(div);
-    });
+    sel.addEventListener('change', () => aplicarFiltros());
   }
 
   // ============================================================
-  //  DIBUJAR (solo clusterGroup)
+  //  APLICAR FILTROS
+  // ============================================================
+  function aplicarFiltros() {
+    const destinoSel = document.getElementById('filtroDestino').value;
+
+    const filtrados = !destinoSel
+      ? todosLosDatos
+      : todosLosDatos.filter(d => {
+          const dest = (d.props['Hoja1__Destino'] || '').trim();
+          return dest === destinoSel;
+        });
+
+    dibujar(filtrados, false);
+  }
+
+  // ============================================================
+  //  LEYENDA
+  // ============================================================
+  function inicializarLeyenda() {
+    const legend = document.getElementById('legend');
+    const conteo = {};
+    todosLosDatos.forEach(d => {
+      const dest = (d.props['Hoja1__Destino'] || 'SIN DATO').trim();
+      conteo[dest] = (conteo[dest] || 0) + 1;
+    });
+
+    Object.entries(conteo)
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([dest, count]) => {
+        const color = COLORES_DESTINO[dest] || COLORES_DESTINO.DEFAULT;
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `
+          <span class="legend-dot" style="background:${color}"></span>
+          <span style="flex:1">${dest}</span>
+          <b style="color:${color}">${count}</b>
+        `;
+        legend.appendChild(div);
+      });
+  }
+
+  // ============================================================
+  //  DIBUJAR
   // ============================================================
   function dibujar(features, ajustarVista = false) {
     clusterGroup.clearLayers();
     datosFiltrados = features;
 
-    features.forEach(f => {
-      const p = f.properties || {};
-      const destino = (p.Destino_1 || '').trim() || (p.DESTINO || '').trim() || 'SIN CLASIFICAR';
-      const color = COLORES_DESTINO[destino] || COLORES_DESTINO.DEFAULT;
-      const [lng, lat] = f.geometry.coordinates;
-      if (typeof lat !== 'number' || typeof lng !== 'number') return;
+    features.forEach(d => {
+      const p = d.props;
+      const dest = (p['Hoja1__Destino'] || 'SIN DATO').trim();
+      const color = COLORES_DESTINO[dest] || COLORES_DESTINO.DEFAULT;
 
-      const marker = L.circleMarker([lat, lng], {
-        radius: 6,
+      const marker = L.circleMarker([d.lat, d.lng], {
+        radius: 7,
         color: '#fff',
         weight: 2,
         fillColor: color,
@@ -360,8 +393,7 @@
       });
 
       marker.bindPopup(popupHtml(p, color));
-      marker.bindTooltip(p.ROL || 'Sin ROL', { direction: 'top' });
-      marker._props = p;
+      marker.bindTooltip(p['PREDIOS_05_10_ROL'] || 'Sin ROL', { direction: 'top' });
 
       clusterGroup.addLayer(marker);
     });
@@ -386,18 +418,26 @@
         '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
       }[c]));
 
+    const rol = p['PREDIOS_05_10_ROL'] || p['Hoja1__ROL'] || 'Sin ROL';
+    const dir = p['PREDIOS_05_10_Direccion'] || p['Hoja1__Dirección'];
+    const u   = p['Hoja1__U_E'];
+    const destino = p['Hoja1__Destino'];
+    const rev = p['Hoja1__REVISIÓN__OBSERVACIÓN'];
+    const sup = p['PREDIOS_05_10_SUP'];
+    const avaluo = p['Hoja1__Avalúo'];
+    const sobretasa = p['Hoja1__Sobretasa_Vigente'];
+
     const filas = [
-      ['🔢 ROL', p.ROL],
-      ['📌 ROL matriz', p.Rol_matriz],
-      ['📍 Dirección', p.Dirección || p.Direccion],
-      ['📐 Superficie', p.SUP ? `${p.SUP} m²` : ''],
-      ['🏙️ U/E', p.U_E],
-      ['🏷️ Tipo', p.Tipo],
-      ['🎯 Destino', p.Destino_1],
-      ['📝 Revisión', p.REVISIÓN_],
-      ['💵 Avalúo', p.Avalúo ? `$${Number(p.Avalúo).toLocaleString('es-CL')}` : ''],
-      ['💸 Sobretasa', p.Sobretasa ? `$${Number(p.Sobretasa).toLocaleString('es-CL')}` : ''],
-      ['📄 Resolución', p.RESOL_EXEN]
+      ['🔢 ROL', rol],
+      ['📌 ROL matriz', p['PREDIOS_05_10_Rol_matriz']],
+      ['📍 Dirección', dir],
+      ['📐 Superficie', sup ? `${sup} m²` : ''],
+      ['🏙️ U/E', u],
+      ['🎯 Destino', destino],
+      ['📝 Revisión', rev],
+      ['💵 Avalúo', avaluo != null ? `$${Number(avaluo).toLocaleString('es-CL')}` : ''],
+      ['💸 Sobretasa', sobretasa != null ? `$${Number(sobretasa).toLocaleString('es-CL')}` : ''],
+      ['📄 Resolución', p['PREDIOS_05_10_RESOL_EXEN']]
     ].filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== ' ');
 
     const filasHtml = filas.map(([k, v]) =>
@@ -406,62 +446,17 @@
 
     return `
       <div class="pop-title" style="color:${color}">
-        🏚️ ${esc(p.ROL || 'Sin ROL')}
+        🏚️ ${esc(rol)}
       </div>
       ${filasHtml}
     `;
   }
 
   // ============================================================
-  //  BUSCADOR Y FILTROS
-  // ============================================================
-  const input = document.getElementById('search');
-  const selTipo = document.getElementById('filtroTipo');
-  const selDestino = document.getElementById('filtroDestino');
-
-  function aplicarFiltros() {
-    const q = input.value.trim().toLowerCase();
-    const tipo = selTipo.value;
-    const destino = selDestino.value;
-
-    const filtrados = todosLosDatos.filter(f => {
-      const p = f.properties || {};
-      if (tipo && p.Tipo !== tipo) return false;
-      if (destino && p.Destino_1 !== destino) return false;
-      if (q) {
-        const texto = [
-          p.ROL, p.Rol_matriz, p.Dirección, p.Direccion, p.ROL_1, p.ROL2
-        ].filter(Boolean).join(' ').toLowerCase();
-        if (!texto.includes(q)) return false;
-      }
-      return true;
-    });
-
-    dibujar(filtrados, false);
-
-    if (filtrados.length === 1) {
-      const f = filtrados[0];
-      const [lng, lat] = f.geometry.coordinates;
-      map.setView([lat, lng], 17);
-      setTimeout(() => {
-        clusterGroup.eachLayer(l => {
-          if (l._props === f.properties) l.openPopup();
-        });
-      }, 300);
-    }
-  }
-
-  input.addEventListener('input', aplicarFiltros);
-  selTipo.addEventListener('change', aplicarFiltros);
-  selDestino.addEventListener('change', aplicarFiltros);
-
-  // ============================================================
   //  RESET
   // ============================================================
   document.getElementById('btnReset').addEventListener('click', () => {
-    input.value = '';
-    selTipo.value = '';
-    selDestino.value = '';
+    document.getElementById('filtroDestino').value = '';
     dibujar(todosLosDatos, true);
   });
   </script>
